@@ -1,0 +1,111 @@
+@page "/add_User"
+@rendermode InteractiveServer
+@using UserModel = Domain.Models.User
+@using Framework.Services
+@inject IUserService UserService
+@inject NavigationManager Navigation
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+
+<PageTitle>Add User — Biaco User Management</PageTitle>
+
+<div class="d-flex justify-content-center mt-3">
+    <div style="width:100%; max-width:560px;">
+
+        <div class="mb-4">
+            <h3 style="border:none; padding:0; font-size:1.3rem; color:#0F172A; font-weight:700;">
+                ➕ Add New User
+            </h3>
+            <p style="color:#9CA3AF; font-size:0.85rem; margin:4px 0 0;">Fill in the details below</p>
+        </div>
+
+        <div style="background:#fff; border:1px solid #BFDBFE; border-radius:18px; padding:2.2rem; box-shadow:0 4px 20px rgba(124,58,237,0.09);">
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div style="background:#FEE2E2; color:#991B1B; border:1px solid #FECACA; border-radius:8px; padding:10px 14px; margin-bottom:16px; font-size:0.875rem;">
+                    ⚠ @errorMessage
+                </div>
+            }
+
+            <div style="display:flex; align-items:center; margin-bottom:1.4rem;">
+                <div style="width:4px; height:18px; background:#1D4ED8; border-radius:2px; margin-right:10px;"></div>
+                <span style="font-size:0.75rem; font-weight:700; color:#6B7280; letter-spacing:0.06em;">USER INFORMATION</span>
+            </div>
+
+            <!-- First Name + Last Name -->
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <label style="font-size:0.8rem; font-weight:600; color:#1E3A8A;">First Name</label>
+                    <InputText class="form-control" style="border-color:#BFDBFE; border-radius:8px;"
+                               @bind-Value="model.FirstName" placeholder="e.g. Juan" />
+                </div>
+                <div class="col-6">
+                    <label style="font-size:0.8rem; font-weight:600; color:#1E3A8A;">Last Name</label>
+                    <InputText class="form-control" style="border-color:#BFDBFE; border-radius:8px;"
+                               @bind-Value="model.LastName" placeholder="e.g. dela Cruz" />
+                </div>
+            </div>
+
+            <!-- Age + Role -->
+            <div class="row g-3 mb-4">
+                <div class="col-4">
+                    <label style="font-size:0.8rem; font-weight:600; color:#1E3A8A;">Age</label>
+                    <InputNumber class="form-control" style="border-color:#BFDBFE; border-radius:8px;"
+                                 @bind-Value="model.Age" placeholder="e.g. 25" />
+                </div>
+                <div class="col-8">
+                    <label style="font-size:0.8rem; font-weight:600; color:#1E3A8A;">Role</label>
+                    <InputText class="form-control" style="border-color:#BFDBFE; border-radius:8px;"
+                               @bind-Value="model.Role" placeholder="e.g. Admin, Staff, Developer" />
+                </div>
+            </div>
+
+            <hr style="border-color:#DBEAFE; margin-bottom:1.5rem;" />
+
+            <div class="d-flex gap-2">
+                <button style="background:#1D4ED8; color:#fff; border:none; padding:9px 0; border-radius:9px; font-weight:600; font-size:0.9rem; cursor:pointer; flex:1; box-shadow:0 2px 8px rgba(124,58,237,0.25);"
+                        @onclick="SaveAsync" disabled="@isSaving">
+                    @(isSaving ? "Saving..." : "💾 Save User")
+                </button>
+                <button style="background:#DBEAFE; color:#1D4ED8; border:1px solid #93C5FD; padding:9px 0; border-radius:9px; font-weight:600; font-size:0.9rem; cursor:pointer; flex:1;"
+                        @onclick="Back" disabled="@isSaving">
+                    ← Back
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    UserModel model = new();
+    bool isSaving = false;
+    string? errorMessage;
+
+    async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(model.FirstName) || string.IsNullOrWhiteSpace(model.LastName))
+        {
+            errorMessage = "First name and last name are required.";
+            return;
+        }
+        errorMessage = null;
+        isSaving = true;
+        try
+        {
+            await Task.Run(() => UserService.Create(model));
+            Navigation.NavigateTo("/User", true);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Save failed: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+            StateHasChanged();
+        }
+    }
+
+    void Back() => Navigation.NavigateTo("/User", true);
+}

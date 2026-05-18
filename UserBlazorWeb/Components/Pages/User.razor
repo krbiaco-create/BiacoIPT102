@@ -1,0 +1,118 @@
+@page "/User"
+@rendermode InteractiveServer
+@using UserModel = Domain.Models.User
+@using Framework.Services
+@inject IUserService UserService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+
+<PageTitle>User Records — Biaco</PageTitle>
+
+<!-- Header -->
+<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h3 style="margin:0; font-size:1.3rem; font-weight:700; color:#0F172A;">👤 User Records</h3>
+        <p style="color:#9CA3AF; font-size:0.85rem; margin:4px 0 0;">Manage all user entries</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input style="border:1px solid #BFDBFE; border-radius:8px; padding:7px 12px; font-size:0.875rem; width:220px; outline:none; background:#fff; color:#0F172A;"
+               @bind="searchText" placeholder="Search name, role..." />
+        <button style="background:#6B7280; color:#fff; border:none; padding:7px 14px; border-radius:8px; font-size:0.875rem; font-weight:600; cursor:pointer;"
+                @onclick="SearchAsync">🔍 Search</button>
+        <button style="background:#DBEAFE; color:#1D4ED8; border:1px solid #93C5FD; padding:7px 14px; border-radius:8px; font-size:0.875rem; font-weight:600; cursor:pointer;"
+                @onclick="LoadAsync">↻ Refresh</button>
+        <a href="/add_User"
+           style="background:#1D4ED8; color:#fff; text-decoration:none; padding:7px 18px; border-radius:8px; font-size:0.875rem; font-weight:600; box-shadow:0 2px 8px rgba(124,58,237,0.25);">
+            ➕ Add User
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(statusMessage))
+{
+    <div style="background:#DBEAFE; color:#1E3A8A; border:1px solid #93C5FD; border-radius:8px; padding:10px 16px; margin-bottom:16px; font-size:0.875rem;">
+        ✅ @statusMessage
+    </div>
+}
+
+<!-- Table card -->
+<div style="background:#fff; border:1px solid #BFDBFE; border-radius:16px; overflow:hidden; box-shadow:0 4px 16px rgba(124,58,237,0.08);">
+    <table style="width:100%; border-collapse:collapse; font-size:0.875rem;">
+        <thead>
+            <tr style="background:#DBEAFE; border-bottom:1px solid #BFDBFE;">
+                <th style="padding:13px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#1E3A8A; width:55px;">ID</th>
+                <th style="padding:13px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#1E3A8A;">FIRST NAME</th>
+                <th style="padding:13px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#1E3A8A;">LAST NAME</th>
+                <th style="padding:13px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#1E3A8A; width:70px;">AGE</th>
+                <th style="padding:13px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#1E3A8A;">ROLE</th>
+                <th style="padding:13px 16px; text-align:left; font-size:0.75rem; font-weight:700; color:#1E3A8A; width:130px;">ACTION</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!list.Any())
+            {
+                <tr>
+                    <td colspan="6" style="text-align:center; padding:52px; color:#9CA3AF;">
+                        No records found.
+                    </td>
+                </tr>
+            }
+            @foreach (var item in list)
+            {
+                <tr style="border-bottom:1px solid #F3F4F6;">
+                    <td style="padding:13px 16px; color:#9CA3AF;">@item.Id</td>
+                    <td style="padding:13px 16px; font-weight:600; color:#0F172A;">@item.FirstName</td>
+                    <td style="padding:13px 16px; font-weight:600; color:#0F172A;">@item.LastName</td>
+                    <td style="padding:13px 16px; color:#374151;">@item.Age</td>
+                    <td style="padding:13px 16px;">
+                        <span style="background:#DBEAFE; color:#1E3A8A; padding:3px 10px; border-radius:20px; font-size:0.78rem; font-weight:600;">
+                            @item.Role
+                        </span>
+                    </td>
+                    <td style="padding:13px 16px;">
+                        <a href="@($"/edit_User/{item.Id}")"
+                           style="background:#1D4ED8; color:#fff; text-decoration:none; padding:5px 12px; border-radius:6px; font-size:0.8rem; font-weight:600; margin-right:4px;">
+                            ✏ Edit
+                        </a>
+                        <button style="background:#DC2626; color:#fff; border:none; padding:5px 10px; border-radius:6px; font-size:0.8rem; font-weight:600; cursor:pointer;"
+                                @onclick="() => ConfirmDelete(item.Id)">🗑</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<p style="margin-top:12px; color:#9CA3AF; font-size:0.8rem;">Total Records: @list.Count</p>
+
+@code {
+    List<UserModel> list = new();
+    string searchText = "";
+    string? statusMessage;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    async Task LoadAsync()
+    {
+        list = (await Task.Run(() => UserService.GetAll())).ToList();
+        StateHasChanged();
+    }
+
+    async Task SearchAsync()
+    {
+        list = (await Task.Run(() => UserService.Search(searchText))).ToList();
+        StateHasChanged();
+    }
+
+    async Task ConfirmDelete(int? id)
+    {
+        if (id == null) return;
+        var ok = await JS.InvokeAsync<bool>("confirm", $"Delete record #{id}?");
+        if (!ok) return;
+        await Task.Run(() => UserService.Remove(id.Value));
+        statusMessage = $"Record #{id} deleted.";
+        await LoadAsync();
+    }
+}

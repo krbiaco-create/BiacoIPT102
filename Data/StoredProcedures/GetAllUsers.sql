@@ -1,0 +1,6 @@
+CREATE PROCEDURE [dbo].[GetAllUsers]
+AS
+BEGIN
+    SELECT * FROM [User]
+    ORDER BY Id DESC;
+END

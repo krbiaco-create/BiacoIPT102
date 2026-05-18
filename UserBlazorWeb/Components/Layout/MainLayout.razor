@@ -1,0 +1,21 @@
+@inherits LayoutComponentBase
+
+<div style="min-height:100vh; background:#F0F4FF; display:flex; flex-direction:column;">
+
+    <NavMenu />
+
+    <main style="flex:1; padding:30px 36px;">
+        @Body
+    </main>
+
+    <footer style="background:#0F172A; color:#1D4ED8; text-align:center; padding:13px; font-size:0.75rem;">
+        © 2025 Biaco IPT102 — User Management System
+    </footer>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet
+     style="display:none; position:fixed; bottom:0; width:100%; background:#DC2626; color:#fff; padding:10px 20px; text-align:center; z-index:9999;">
+    An unhandled error has occurred.
+    <a href="." style="color:#FCA5A5; margin-left:8px;">Reload</a>
+    <span class="dismiss" style="float:right; cursor:pointer;">✕</span>
+</div>
